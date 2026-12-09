@@ -10,6 +10,8 @@ Flow:
   4. Verify the returned user matches the auth_ref user.
   5. Cache positive results ≤60s. Network error = deny (fail closed).
 """
+from dotenv import load_dotenv
+load_dotenv()
 import base64
 import json
 import os
