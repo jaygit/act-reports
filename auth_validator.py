@@ -117,12 +117,15 @@ def _verify_token(token: str) -> tuple[str, int] | None:
     return login, expiry
 
 
-def _validate_server_side(expected_user: str) -> bool:
-    """Call validate-session with Application Password Basic auth.
-    Returns True only if the session is valid AND the user matches."""
+def _validate_server_side(login: str) -> bool:
+    """Call validate-session with the service Application Password to confirm
+    the backend is reachable and the service account is a valid admin.
+    The token's HMAC already proves the plugin authenticated `login` as admin.
+    Returns True only if validate-session returns valid:true.
+    Positive results cached per-login <=60s."""
     # Check cache first
     now = time.monotonic()
-    cached = _cache.get(expected_user)
+    cached = _cache.get(login)
     if cached and cached > now:
         return True
 
@@ -134,8 +137,8 @@ def _validate_server_side(expected_user: str) -> bool:
     try:
         with urllib.request.urlopen(req, timeout=10) as resp:
             body = json.loads(resp.read().decode())
-            if body.get("valid") is True and body.get("user") == expected_user:
-                _cache[expected_user] = now + CACHE_TTL_SECONDS
+            if body.get("valid") is True:
+                _cache[login] = now + CACHE_TTL_SECONDS
                 return True
             return False
     except Exception:

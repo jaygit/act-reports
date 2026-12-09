@@ -150,9 +150,9 @@ class TestValidateServerSide(unittest.TestCase):
         auth_validator._cache.clear()
 
     @patch("auth_validator.urllib.request.urlopen")
-    def test_valid_session_matching_user(self, mock_urlopen):
+    def test_valid_session_returns_true(self, mock_urlopen):
         mock_resp = MagicMock()
-        mock_resp.read.return_value = b'{"valid": true, "user": "admin"}'
+        mock_resp.read.return_value = b'{"valid": true, "user": "svc-account"}'
         mock_resp.__enter__ = MagicMock(return_value=mock_resp)
         mock_resp.__exit__ = MagicMock(return_value=False)
         mock_urlopen.return_value = mock_resp
@@ -164,16 +164,6 @@ class TestValidateServerSide(unittest.TestCase):
         auth_header = call_req.get_header("Authorization")
         self.assertIsNotNone(auth_header)
         self.assertTrue(auth_header.startswith("Basic "))
-
-    @patch("auth_validator.urllib.request.urlopen")
-    def test_user_mismatch_denied(self, mock_urlopen):
-        mock_resp = MagicMock()
-        mock_resp.read.return_value = b'{"valid": true, "user": "other-user"}'
-        mock_resp.__enter__ = MagicMock(return_value=mock_resp)
-        mock_resp.__exit__ = MagicMock(return_value=False)
-        mock_urlopen.return_value = mock_resp
-
-        self.assertFalse(_validate_server_side("admin"))
 
     @patch("auth_validator.urllib.request.urlopen")
     def test_invalid_session_denied(self, mock_urlopen):
@@ -268,9 +258,9 @@ class TestHandlerIntegration(unittest.TestCase):
         h.send_response.assert_called_once_with(204)
 
     @patch("auth_validator.urllib.request.urlopen")
-    def test_handler_mismatch_returns_401(self, mock_urlopen):
+    def test_handler_invalid_session_returns_401(self, mock_urlopen):
         mock_resp = MagicMock()
-        mock_resp.read.return_value = b'{"valid": true, "user": "other"}'
+        mock_resp.read.return_value = b'{"valid": false}'
         mock_resp.__enter__ = MagicMock(return_value=mock_resp)
         mock_resp.__exit__ = MagicMock(return_value=False)
         mock_urlopen.return_value = mock_resp
