@@ -1,0 +1,36 @@
+# Deployment pipeline configuration for act-reports
+# Phase 1 (SAP-02-D004): HTTP by IP, TLS deferred until DNS registered
+
+vm:
+  provider: hetzner
+  project_id: 17050134
+  server_id: 179762922
+  ip: 49.13.74.131
+  hostname: act-reports-prod
+  location: fsn1
+  type: cpx12
+
+app:
+  port: 8802
+  bind: 127.0.0.1
+  user: actadmin
+  workdir: /home/actadmin/act-reports
+  venv: /home/actadmin/.venvs/act-reports
+
+nginx:
+  listen: 80
+  proxy_to: 127.0.0.1:8802
+  rate_limit: 10r/s
+  auth_gate: true
+  auth_endpoint: https://www.smarterautopilot.ie/wp-json/sap-mcp-admin/v1/validate-session
+  auth_cache_ttl: 60s
+
+postgresql:
+  bind: localhost
+  database: act_reports
+  user: act_reports_app
+
+tls:
+  enabled: false  # Phase 1: deferred per SAP-02-D004
+  domain: reports.smarterautopilot.ie
+  method: letsencrypt

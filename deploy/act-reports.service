@@ -1,0 +1,16 @@
+[Unit]
+Description=ACT Cloud Reporting Service
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=actadmin
+WorkingDirectory=/home/actadmin/act-reports
+Environment=UV_PROJECT_ENVIRONMENT=/home/actadmin/.venvs/act-reports
+EnvironmentFile=/home/actadmin/act-reports/.env
+ExecStart=/home/actadmin/.local/bin/uv run python dashboard.py --no-browser
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,14 @@
+[Unit]
+Description=Auth Validator for nginx auth_request
+After=network.target
+
+[Service]
+Type=simple
+User=actadmin
+WorkingDirectory=/home/actadmin/act-reports
+ExecStart=/home/actadmin/.venvs/act-reports/bin/python auth_validator.py
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
