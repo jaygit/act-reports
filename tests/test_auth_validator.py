@@ -1,16 +1,23 @@
 #!/usr/bin/env python3
-"""Tests for auth_validator — server-to-server validation with Application
-Password + auth_ref match.
+"""Tests for auth_validator — HMAC-signed token validation + server-to-server
+admin check.
 
 Covers:
-  - Valid auth_ref + matching user → allow (204)
-  - auth_ref user mismatch → deny (401)
-  - Missing auth_ref → deny (401)
+  - Valid HMAC token + not expired + matching admin user → allow (204)
+  - Bad HMAC signature → deny (401)
+  - Expired token → deny (401)
+  - Malformed token → deny (401)
+  - Missing auth_token → deny (401)
+  - Token user mismatch with validate-session → deny (401)
   - Network error → deny (401, fail closed)
+  - No secret configured → deny (401)
   - No credentials configured → deny (401)
-  - Positive result cached ≤60s
+  - Positive result cached <=60s
 """
 
+import base64
+import hashlib
+import hmac
 import os
 import sys
 import time
@@ -20,33 +27,115 @@ from unittest.mock import patch, MagicMock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import auth_validator
-from auth_validator import Handler, _extract_auth_ref, _validate_server_side
+from auth_validator import (
+    Handler,
+    _extract_auth_token,
+    _verify_token,
+    _validate_server_side,
+    _b64url_encode,
+)
+
+TEST_SECRET = "test-secret-key-for-hmac-signing"
 
 
-class TestExtractAuthRef(unittest.TestCase):
-    """_extract_auth_ref parses auth_ref=wp-session:<user> from a URI."""
+def make_token(login: str, expiry: int, secret: str = TEST_SECRET) -> str:
+    """Create a valid auth_token for testing."""
+    payload = f"{login}|{expiry}".encode()
+    sig = hmac.new(secret.encode(), payload, hashlib.sha256).digest()
+    return f"{_b64url_encode(payload)}.{_b64url_encode(sig)}"
 
-    def test_valid_auth_ref(self):
-        uri = "/dashboard?auth_ref=wp-session:admin"
-        self.assertEqual(_extract_auth_ref(uri), "admin")
 
-    def test_auth_ref_with_other_params(self):
-        uri = "/api/job?foo=bar&auth_ref=wp-session:jdoe&baz=qux"
-        self.assertEqual(_extract_auth_ref(uri), "jdoe")
+class TestExtractAuthToken(unittest.TestCase):
+    """_extract_auth_token parses auth_token=<token> from a URI."""
 
-    def test_missing_auth_ref(self):
-        self.assertIsNone(_extract_auth_ref("/dashboard"))
+    def test_valid_token(self):
+        token = make_token("admin", int(time.time()) + 300)
+        uri = f"/dashboard?auth_token={token}"
+        self.assertEqual(_extract_auth_token(uri), token)
 
-    def test_wrong_prefix(self):
-        uri = "/?auth_ref=other:admin"
-        self.assertIsNone(_extract_auth_ref(uri))
+    def test_token_with_other_params(self):
+        token = make_token("jdoe", int(time.time()) + 300)
+        uri = f"/api/job?foo=bar&auth_token={token}&baz=qux"
+        self.assertEqual(_extract_auth_token(uri), token)
+
+    def test_missing_token(self):
+        self.assertIsNone(_extract_auth_token("/dashboard"))
 
     def test_empty_uri(self):
-        self.assertIsNone(_extract_auth_ref(""))
+        self.assertIsNone(_extract_auth_token(""))
 
-    def test_url_encoded(self):
-        uri = "/?auth_ref=wp-session%3Aadmin%40example.com"
-        self.assertEqual(_extract_auth_ref(uri), "admin@example.com")
+    def test_url_encoded_token(self):
+        token = make_token("admin@example.com", int(time.time()) + 300)
+        encoded = urllib.parse.quote(token, safe="")
+        uri = f"/?auth_token={encoded}"
+        self.assertEqual(_extract_auth_token(uri), token)
+
+
+import urllib.parse  # noqa: E402
+
+
+class TestVerifyToken(unittest.TestCase):
+    """_verify_token validates HMAC signature and expiry."""
+
+    def setUp(self):
+        auth_validator.REDIRECT_TOKEN_SECRET = TEST_SECRET
+
+    def test_valid_token(self):
+        expiry = int(time.time()) + 300
+        token = make_token("admin", expiry)
+        result = _verify_token(token)
+        self.assertIsNotNone(result)
+        login, exp = result
+        self.assertEqual(login, "admin")
+        self.assertEqual(exp, expiry)
+
+    def test_expired_token(self):
+        expiry = int(time.time()) - 10
+        token = make_token("admin", expiry)
+        self.assertIsNone(_verify_token(token))
+
+    def test_bad_signature(self):
+        expiry = int(time.time()) + 300
+        # Create token with wrong secret
+        token = make_token("admin", expiry, secret="wrong-secret")
+        self.assertIsNone(_verify_token(token))
+
+    def test_tampered_payload(self):
+        expiry = int(time.time()) + 300
+        token = make_token("admin", expiry)
+        payload_b64, sig_b64 = token.split(".")
+        # Tamper: change payload to a different user
+        tampered_payload = _b64url_encode(f"attacker|{expiry}".encode())
+        tampered = f"{tampered_payload}.{sig_b64}"
+        self.assertIsNone(_verify_token(tampered))
+
+    def test_malformed_token_no_dot(self):
+        self.assertIsNone(_verify_token("notoken"))
+
+    def test_malformed_token_too_many_parts(self):
+        self.assertIsNone(_verify_token("a.b.c"))
+
+    def test_malformed_base64(self):
+        self.assertIsNone(_verify_token("!!!.???"))
+
+    def test_empty_login(self):
+        expiry = int(time.time()) + 300
+        payload = f"|{expiry}".encode()
+        sig = hmac.new(TEST_SECRET.encode(), payload, hashlib.sha256).digest()
+        token = f"{_b64url_encode(payload)}.{_b64url_encode(sig)}"
+        self.assertIsNone(_verify_token(token))
+
+    def test_no_secret_configured(self):
+        auth_validator.REDIRECT_TOKEN_SECRET = ""
+        expiry = int(time.time()) + 300
+        token = make_token("admin", expiry)
+        self.assertIsNone(_verify_token(token))
+
+    def test_non_numeric_expiry(self):
+        payload = b"admin|notanumber"
+        sig = hmac.new(TEST_SECRET.encode(), payload, hashlib.sha256).digest()
+        token = f"{_b64url_encode(payload)}.{_b64url_encode(sig)}"
+        self.assertIsNone(_verify_token(token))
 
 
 class TestValidateServerSide(unittest.TestCase):
@@ -135,7 +224,7 @@ class TestValidateServerSide(unittest.TestCase):
         self.assertEqual(mock_urlopen.call_count, 1)
 
         # Simulate cache expiry by backdating
-        auth_validator._cache["admin"] = ("admin", time.monotonic() - 1)
+        auth_validator._cache["admin"] = time.monotonic() - 1
 
         # Should hit network again
         self.assertTrue(_validate_server_side("admin"))
@@ -143,10 +232,11 @@ class TestValidateServerSide(unittest.TestCase):
 
 
 class TestHandlerIntegration(unittest.TestCase):
-    """End-to-end handler tests using a mock request."""
+    """End-to-end handler tests with HMAC token."""
 
     def setUp(self):
         auth_validator._cache.clear()
+        auth_validator.REDIRECT_TOKEN_SECRET = TEST_SECRET
         auth_validator.WP_SERVICE_USER = "svc"
         auth_validator.WP_APP_PASSWORD = "secret"
 
@@ -161,6 +251,10 @@ class TestHandlerIntegration(unittest.TestCase):
         handler.end_headers = MagicMock()
         return handler
 
+    def _valid_uri(self, login="admin"):
+        token = make_token(login, int(time.time()) + 300)
+        return f"/?auth_token={token}"
+
     @patch("auth_validator.urllib.request.urlopen")
     def test_handler_valid_returns_204(self, mock_urlopen):
         mock_resp = MagicMock()
@@ -169,7 +263,7 @@ class TestHandlerIntegration(unittest.TestCase):
         mock_resp.__exit__ = MagicMock(return_value=False)
         mock_urlopen.return_value = mock_resp
 
-        h = self._make_handler("/?auth_ref=wp-session:admin")
+        h = self._make_handler(self._valid_uri("admin"))
         h.do_GET()
         h.send_response.assert_called_once_with(204)
 
@@ -181,21 +275,61 @@ class TestHandlerIntegration(unittest.TestCase):
         mock_resp.__exit__ = MagicMock(return_value=False)
         mock_urlopen.return_value = mock_resp
 
-        h = self._make_handler("/?auth_ref=wp-session:admin")
+        h = self._make_handler(self._valid_uri("admin"))
         h.do_GET()
         h.send_response.assert_called_once_with(401)
 
-    def test_handler_no_auth_ref_returns_401(self):
+    def test_handler_no_token_returns_401(self):
         h = self._make_handler("/dashboard")
+        h.do_GET()
+        h.send_response.assert_called_once_with(401)
+
+    def test_handler_bad_signature_returns_401(self):
+        expiry = int(time.time()) + 300
+        bad_token = make_token("admin", expiry, secret="wrong-secret")
+        h = self._make_handler(f"/?auth_token={bad_token}")
+        h.do_GET()
+        h.send_response.assert_called_once_with(401)
+
+    def test_handler_expired_token_returns_401(self):
+        expiry = int(time.time()) - 10
+        token = make_token("admin", expiry)
+        h = self._make_handler(f"/?auth_token={token}")
         h.do_GET()
         h.send_response.assert_called_once_with(401)
 
     @patch("auth_validator.urllib.request.urlopen")
     def test_handler_network_error_returns_401(self, mock_urlopen):
         mock_urlopen.side_effect = Exception("timeout")
-        h = self._make_handler("/?auth_ref=wp-session:admin")
+        h = self._make_handler(self._valid_uri("admin"))
         h.do_GET()
         h.send_response.assert_called_once_with(401)
+
+    @patch("auth_validator.urllib.request.urlopen")
+    def test_handler_multi_admin_jayanth1(self, mock_urlopen):
+        """Any WP admin (e.g. jayanth1) should pass."""
+        mock_resp = MagicMock()
+        mock_resp.read.return_value = b'{"valid": true, "user": "jayanth1"}'
+        mock_resp.__enter__ = MagicMock(return_value=mock_resp)
+        mock_resp.__exit__ = MagicMock(return_value=False)
+        mock_urlopen.return_value = mock_resp
+
+        h = self._make_handler(self._valid_uri("jayanth1"))
+        h.do_GET()
+        h.send_response.assert_called_once_with(204)
+
+    @patch("auth_validator.urllib.request.urlopen")
+    def test_handler_multi_admin_avg19(self, mock_urlopen):
+        """Any WP admin (e.g. avg19) should pass."""
+        mock_resp = MagicMock()
+        mock_resp.read.return_value = b'{"valid": true, "user": "avg19"}'
+        mock_resp.__enter__ = MagicMock(return_value=mock_resp)
+        mock_resp.__exit__ = MagicMock(return_value=False)
+        mock_urlopen.return_value = mock_resp
+
+        h = self._make_handler(self._valid_uri("avg19"))
+        h.do_GET()
+        h.send_response.assert_called_once_with(204)
 
 
 if __name__ == "__main__":
