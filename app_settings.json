@@ -1,0 +1,7 @@
+{
+  "_help": "sender_email: the mailbox Graph API sends from (MS_SENDER_EMAIL in .env). default_group: the Act! group picked when the page opens. renewal_date_field: the Act! contact custom field holding the renewal date. product_name: what {PRODUCT} says in the email and SMS.",
+  "sender_email": "patricklennon@smarterbusiness.ie",
+  "default_group": "1 Smarter Test Group",
+  "renewal_date_field": "contract_end",
+  "product_name": "IOMST membership"
+}

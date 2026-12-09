@@ -1,0 +1,7 @@
+{
+ "enabled": false,
+ "days_after": 2,
+ "time": "10:35",
+ "weekdays_only": true,
+ "text": "Hi {FIRST_NAME}, your {PRODUCT} renewal is due on {RENEWAL_DUE}. We emailed you the details. Questions? Call 087 236 3803. Smarter Business"
+}

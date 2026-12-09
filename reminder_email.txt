@@ -1,0 +1,13 @@
+# Reminder email wording. Lines starting with # are ignored.
+# Fields: {FIRST_NAME} {CONTACT_NAME} {COMPANY} {PRODUCT} {RENEWAL_DUE}
+#   and any Act contact custom field as {Contact.CustomFields/field_name}
+# Blank line = new paragraph. Links: [text](https://...)
+# Delete this file to go back to the built-in Act! renewal wording.
+# The PDF letter attached to each email is set up in pdf_letter.json.
+Subject: IOMST Renewal 2026
+
+Dear {FIRST_NAME},
+
+As you may be aware, your IOMST membership and liability insurance falls due for renewal on {RENEWAL_DUE}. Did you know you can renew your membership insurance anytime in the next 30 days with our online payment facility?
+
+Attached is your renewal notice which was emailed to you recently.

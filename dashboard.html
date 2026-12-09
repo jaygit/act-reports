@@ -1,0 +1,1168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Renewal Notifications Email SMS and PDF - Groups or Renewal Date</title>
+<style>
+  :root {
+    --blue-dark: #1F4E78;
+    --blue: #4472C4;
+    --blue-light: #BDD7EE;
+    --orange: #E8821A;
+    --orange-dark: #C96A0C;
+    --green: #1D8D55;
+    --green-bg: #E8F6EE;
+    --red: #B3261E;
+    --ink: #22303F;
+    --muted: #6B7A8D;
+    --bg: #F4F6F9;
+    --card: #FFFFFF;
+    --border: #E1E7EF;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    padding: 24px 16px 60px;
+  }
+  .page { max-width: 920px; margin: 0 auto; }
+  .brand { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 28px; }
+  .brand img { max-width: 260px; height: auto; margin-bottom: 6px; }
+  .brand h1 { font-size: 22px; margin: 10px 0 2px; color: var(--blue-dark); }
+  .brand p { margin: 0; color: var(--muted); font-size: 14px; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 24px 24px 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(20, 40, 70, 0.06);
+  }
+  .card h2 {
+    font-size: 15px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--blue-dark);
+    margin: 0 0 14px; display: flex; align-items: center; gap: 8px;
+  }
+  .card h2 .num {
+    display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px;
+    border-radius: 50%; background: var(--blue-dark); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: 0;
+  }
+  .hint { font-size: 12.5px; color: var(--muted); margin: 10px 0 0; }
+
+  /* Date range choice: four big pill buttons */
+  .ranges { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .ranges label { cursor: pointer; }
+  .ranges input { position: absolute; opacity: 0; pointer-events: none; }
+  .ranges span {
+    display: block; text-align: center; padding: 12px 6px; border: 1.5px solid var(--border);
+    border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--ink); background: #fff;
+    transition: border-color .15s, background .15s;
+  }
+  .ranges span small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .ranges label:hover span { border-color: var(--blue); }
+  .ranges input:checked + span { border-color: var(--blue-dark); background: #EEF3FB; color: var(--blue-dark); }
+  .ranges input:focus-visible + span { box-shadow: 0 0 0 3px rgba(68, 114, 196, 0.25); }
+  .ranges input:disabled + span { cursor: not-allowed; opacity: .6; }
+
+  .field-group { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 16px; }
+  .field { flex: 1; min-width: 150px; }
+  .field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 5px; }
+  input[type=date] {
+    width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px;
+    font-size: 14px; color: var(--ink); background: #fff; font-family: inherit;
+  }
+  input[type=date]:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(68, 114, 196, 0.15); }
+  .window-line { margin-top: 14px; font-size: 13.5px; color: var(--blue-dark); }
+
+  .buttons { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
+  button {
+    border: none; padding: 13px 32px; border-radius: 999px; font-size: 15px; font-weight: 600;
+    cursor: pointer; font-family: inherit; transition: background .15s;
+  }
+  button.primary { background: var(--orange); color: #fff; }
+  button.primary:hover:not(:disabled) { background: var(--orange-dark); }
+  button.secondary { background: #fff; color: var(--blue-dark); border: 1.5px solid var(--blue-light); }
+  button.secondary:hover:not(:disabled) { background: #EEF3FB; }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+
+  .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+  .toolbar .summary { font-size: 14px; }
+  .toolbar a { font-size: 12.5px; color: var(--blue); cursor: pointer; text-decoration: none; margin-left: 14px; }
+  .toolbar a:hover { text-decoration: underline; }
+
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th { text-align: left; background: var(--blue-dark); color: #fff; font-weight: 600; padding: 9px 10px; white-space: nowrap; }
+  td { padding: 10px 10px; border-top: 1px solid var(--border); vertical-align: top; }
+  tr.off td { color: var(--muted); }
+  .sub { display: block; font-size: 12px; color: var(--muted); }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; white-space: nowrap; }
+  .badge.soon { background: #FDEEDD; color: var(--orange-dark); }
+  .badge.later { background: #EEF3FB; color: var(--blue-dark); }
+  .badge.past { background: #FBEAEA; color: var(--red); }
+  .reminder { font-size: 12.5px; }
+  .reminder.sent { color: var(--green); font-weight: 600; }
+  .reminder.bad { color: var(--red); }
+  .letter { border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; font-size: 13px; background: #FBFCFE; margin-top: 12px; }
+  .letter p { margin: 0 0 8px; }
+  .letter .re { font-weight: 700; }
+  .letter.off { opacity: .45; }
+  .pdf-links { display: block; margin-top: 4px; font-size: 12px; }
+  .pdf-links a { cursor: pointer; color: var(--blue); text-decoration: underline; margin-right: 8px; }
+  .pdf-warn { display: block; font-size: 12px; color: var(--orange-dark, #C96A0C); }
+  .pdf-res { display: block; font-size: 12px; color: var(--muted); }
+  .empty { text-align: center; color: var(--muted); padding: 26px 10px; font-size: 14px; }
+
+  /* Per-contact Send / Don't send switch */
+  .choice { display: inline-flex; border: 1.5px solid var(--border); border-radius: 999px; overflow: hidden; white-space: nowrap; }
+  .choice button {
+    padding: 6px 12px; border-radius: 0; font-size: 12.5px; font-weight: 600; background: #fff; color: var(--muted);
+  }
+  .choice button + button { border-left: 1.5px solid var(--border); }
+  .choice button.on.yes { background: var(--green-bg); color: var(--green); }
+  .choice button.on.no { background: #F1F3F6; color: var(--ink); }
+  .cant { font-size: 12px; color: var(--red); white-space: nowrap; }
+
+  .spinner {
+    display: inline-block; width: 16px; height: 16px; border: 2px solid var(--blue-light);
+    border-top-color: var(--blue-dark); border-radius: 50%; animation: spin .8s linear infinite;
+    vertical-align: -3px; margin-right: 8px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  #status { margin-top: 18px; padding: 14px 16px; border-radius: 10px; font-size: 14px; display: none; }
+  #status.show { display: block; }
+  #status.ok { background: var(--green-bg); color: var(--green); border: 1px solid #BFE6CF; }
+  #status.err { background: #FBEAEA; color: var(--red); border: 1px solid #F3C4C4; }
+  #status.busy { background: #EEF3FB; color: var(--blue-dark); border: 1px solid var(--blue-light); }
+  #status .title { font-weight: 600; margin-bottom: 4px; }
+  #status ul { margin: 6px 0 0; padding-left: 18px; }
+  #status a { color: inherit; font-weight: 600; }
+  #status .log { margin-top: 8px; font-size: 12.5px; opacity: .85; white-space: pre-line; max-height: 220px; overflow: auto; }
+
+  /* Automatic send to all */
+  .auto-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+  .auto-head h2 { margin: 0; }
+  .switch { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-size: 14px; font-weight: 600; }
+  .switch input { position: absolute; opacity: 0; pointer-events: none; }
+  .switch .track { width: 44px; height: 24px; border-radius: 999px; background: #CBD3DE; position: relative; transition: background .15s; }
+  .switch .track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: left .15s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+  .switch input:checked + .track { background: var(--green); }
+  .switch input:checked + .track::after { left: 23px; }
+  .switch input:focus-visible + .track { box-shadow: 0 0 0 3px rgba(68, 114, 196, 0.25); }
+  #autoBody.off .field-group, #autoBody.off .days-wrap { opacity: .55; }
+  #smsBody.off { opacity: .55; }
+  input[type=time], select {
+    width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px;
+    font-size: 14px; color: var(--ink); background: #fff; font-family: inherit;
+  }
+  input[type=time]:focus, select:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(68, 114, 196, 0.15); }
+  .days-wrap { margin-top: 16px; }
+  .days-wrap > label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 5px; }
+  .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+  .days label { cursor: pointer; }
+  .days input { position: absolute; opacity: 0; pointer-events: none; }
+  .days span { display: block; text-align: center; padding: 9px 4px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 13.5px; font-weight: 600; background: #fff; }
+  .days label:hover span { border-color: var(--blue); }
+  .days input:checked + span { border-color: var(--blue-dark); background: #EEF3FB; color: var(--blue-dark); }
+  .days input:focus-visible + span { box-shadow: 0 0 0 3px rgba(68, 114, 196, 0.25); }
+  .auto-line { margin-top: 14px; font-size: 13.5px; line-height: 1.5; }
+  .auto-line.on { color: var(--green); }
+  .auto-line.warn { color: var(--orange-dark); }
+  .auto-line.bad { color: var(--red); }
+  .auto-line .note { color: var(--muted); font-size: 12.5px; }
+  .auto-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+  .auto-actions button { padding: 10px 24px; font-size: 14px; }
+  .auto-actions .msg { font-size: 13px; color: var(--muted); }
+
+  /* SMS follow-up */
+  .choice button.on.sms { background: #EAF1FB; color: var(--blue-dark); }
+  .dash { color: var(--muted); font-size: 12.5px; }
+  .sms-res { display: block; font-size: 12px; margin-top: 4px; color: var(--blue-dark); }
+  .sms-res.bad { color: var(--red); }
+  textarea {
+    width: 100%; min-height: 84px; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px;
+    font-size: 14px; color: var(--ink); background: #fff; font-family: inherit; resize: vertical;
+  }
+  textarea:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(68, 114, 196, 0.15); }
+  .counter { font-size: 12.5px; color: var(--muted); margin-top: 5px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .counter .over { color: var(--red); font-weight: 600; }
+  .preview { margin-top: 10px; padding: 10px 12px; border-radius: 12px 12px 12px 2px; background: #EEF3FB; font-size: 13.5px; max-width: 520px; }
+  .preview small { display: block; color: var(--muted); font-size: 11.5px; margin-bottom: 3px; }
+  .check { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; margin-top: 14px; }
+  .check input { width: 16px; height: 16px; accent-color: var(--blue-dark); }
+  .sms-status { font-size: 13px; margin-top: 4px; }
+  .sms-status.ok { color: var(--green); }
+  .sms-status.bad { color: var(--red); }
+  .queue { margin-top: 18px; }
+  .queue h3 { font-size: 13px; color: var(--blue-dark); margin: 0 0 8px; text-transform: uppercase; letter-spacing: .04em; }
+  .queue td { font-size: 13px; }
+  .queue .st { font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .queue .st.pending { color: var(--orange-dark); }
+  .queue .st.sent { color: var(--green); }
+  .queue .st.failed { color: var(--red); }
+  .queue .st.skipped, .queue .st.cancelled { color: var(--muted); }
+  button.small { padding: 5px 12px; font-size: 12.5px; }
+  .tpl-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .tpl-bar select { min-width: 240px; max-width: 100%; }
+  .hidden { display: none !important; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 30px; }
+
+  @media (max-width: 560px) {
+    .ranges { grid-template-columns: repeat(2, 1fr); }
+    .days { grid-template-columns: repeat(4, 1fr); }
+    .card { padding: 18px 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="brand">
+    <img src="logo.png" alt="Smarter Autopilot" onerror="this.remove()">
+    <h1>Renewal Notifications Email SMS and PDF - Groups or Renewal Date</h1>
+    <p>Contacts from an Act! group or renewal due support calls &rarr; renewal reminder emails with a personalised PDF letter, sent through Outlook from <b id="sender">&hellip;</b> &rarr; SMS follow-up through Phonovation</p>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">1</span>Choose the Act! group or Renewal Due</h2>
+    <div class="ranges" id="sources" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-bottom:16px">
+      <label><input type="radio" name="source" value="group" checked autocomplete="off"><span>Act! group<small>contacts in a group, by their renewal date</small></span></label>
+      <label><input type="radio" name="source" value="calls" autocomplete="off"><span>Renewal Due<small>Open and In Progress support calls, due by Date Open</small></span></label>
+    </div>
+    <div id="groupBox">
+      <div class="field"><label for="group">Act! group</label><select id="group"><option value="">Loading groups&hellip;</option></select></div>
+      <label class="check" style="margin:10px 0 16px"><input type="checkbox" id="subgroups"> <span>Include its subgroups</span></label>
+    </div>
+    <div class="ranges" id="ranges" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr))">
+      <label><input type="radio" name="range" value="all" checked><span><b id="allName" style="font-weight:inherit">Everyone</b><small id="allSmall">in the group</small></span></label>
+      <label><input type="radio" name="range" value="15"><span>15 days<small>from today</small></span></label>
+      <label><input type="radio" name="range" value="30"><span>30 days<small>from today</small></span></label>
+      <label><input type="radio" name="range" value="60"><span>60 days<small>from today</small></span></label>
+      <label><input type="radio" name="range" value="custom"><span>Custom dates<small>pick start &amp; end</small></span></label>
+    </div>
+    <div id="customDates" class="field-group hidden">
+      <div class="field"><label for="start">Start date</label><input type="date" id="start"></div>
+      <div class="field"><label for="end">End date</label><input type="date" id="end"></div>
+    </div>
+    <div class="window-line" id="windowLine"></div>
+  </div>
+
+  <div class="card" id="pdfCard">
+    <div class="auto-head">
+      <h2><span class="num">2</span>PDF letter attachment</h2>
+      <label class="switch"><input type="checkbox" id="pdfOn" autocomplete="off"><span class="track"></span><span id="pdfOnText">Off</span></label>
+    </div>
+    <p class="hint" style="margin-top:0">When this is on, every reminder email (sent from step 5 or by the automatic send) has the contact's own PDF renewal letter attached. The letter is filled in from Act!: name and address, Membership No, the renewal due date and the total. If a contact's letter can't be built, their email isn't sent. Use <b>PDF</b> in step 5 to check any contact's letter before sending.</p>
+    <div class="letter" id="pdfLetter">Loading&hellip;</div>
+    <div class="auto-actions">
+      <button type="button" class="secondary small" id="pdfFolder">Open PDF folder</button>
+      <span class="msg" id="pdfMsg"></span>
+    </div>
+    <p class="hint">To change the wording, edit <b>pdf_letter.json</b> (the letter) and <b>reminder_email.txt</b> (the email) in the app folder.</p>
+  </div>
+
+  <div class="card" id="autoCard">
+    <div class="auto-head">
+      <h2><span class="num">3</span>Automatic send to all</h2>
+      <label class="switch"><input type="checkbox" id="autoOn"><span class="track"></span><span id="autoOnText">Off</span></label>
+    </div>
+    <p class="hint">When this is on, the app emails a reminder through Outlook to <b>every</b> contact who can get one, from the chosen Act! group or from the renewal due support calls, on the days and at the time below (10:35, Monday to Friday unless you change it), between the starting and end dates. There's no review step. The PC must be on and signed in to Windows. Each contact gets one reminder per renewal, and you get the report and summary email after every send.</p>
+    <div id="autoBody" class="off">
+      <div class="field-group">
+        <div class="field"><label for="autoStart">Starting date</label><input type="date" id="autoStart"></div>
+        <div class="field"><label for="autoEnd">End date</label><input type="date" id="autoEnd"></div>
+        <div class="field"><label for="autoTime">Time to send</label><input type="time" id="autoTime" value="10:35"></div>
+        <div class="field"><label for="autoSource">Send to</label>
+          <select id="autoSource"><option value="group">Act! group</option><option value="calls">Renewal Due (support calls)</option></select></div>
+        <div class="field" id="autoGroupField"><label for="autoGroup">Act! group</label><select id="autoGroup"><option value="">Loading groups&hellip;</option></select></div>
+        <div class="field"><label for="autoWithin">Renewals due within</label>
+          <select id="autoWithin"><option value="15">15 days</option><option value="30" selected>30 days</option><option value="60">60 days</option><option value="0">Any date</option></select></div>
+      </div>
+      <label class="check" id="autoSubLabel"><input type="checkbox" id="autoSubgroups"> <span>Include the group's subgroups</span></label>
+      <div class="days-wrap">
+        <label>Day of the week to send</label>
+        <div class="days" id="autoDays"></div>
+      </div>
+      <label class="check"><input type="checkbox" id="autoSms"> <span>Also send each emailed contact an SMS <b id="autoSmsDays">2 days</b> later (set up in step 4)</span></label>
+    </div>
+    <div class="auto-line" id="autoLine">Loading&hellip;</div>
+    <div class="auto-actions">
+      <button type="button" class="secondary" id="autoSave" disabled>Save automatic send</button>
+      <span class="msg" id="autoMsg"></span>
+    </div>
+  </div>
+
+  <div class="card" id="smsCard">
+    <div class="auto-head">
+      <h2><span class="num">4</span>SMS follow-up</h2>
+      <label class="switch"><input type="checkbox" id="smsOn" autocomplete="off" disabled><span class="track"></span><span id="smsOnText">&hellip;</span></label>
+    </div>
+    <p class="hint" style="margin-top:0">Contacts you choose get an SMS through Phonovation (the Act CRM SMS Integration service) after their reminder email. Just before each text goes, the app checks again and doesn't send it if the contact has replied STOP, or if their renewal date in Act! has changed (for a support call: if it is no longer Open or In Progress, or its Date Open has changed). Each text is recorded as History on the contact in Act!, and you get an email listing what was sent.</p>
+    <div class="sms-status" id="smsStatus">Loading&hellip;</div>
+    <div id="smsBody">
+    <div class="field-group">
+      <div class="field"><label for="smsDays">Send the SMS</label>
+        <select id="smsDays"></select></div>
+      <div class="field"><label for="smsTime">At</label><input type="time" id="smsTime" value="10:35"></div>
+    </div>
+    <label class="check"><input type="checkbox" id="smsWeekdays" checked> <span>Weekdays only (a text due on Saturday or Sunday goes on Monday)</span></label>
+    <div class="field" style="margin-top:16px">
+      <label for="smsTplPick">Saved templates</label>
+      <div class="tpl-bar">
+        <select id="smsTplPick"><option value="">Loading&hellip;</option></select>
+        <button type="button" class="secondary small" id="smsTplOpen" disabled>Open template</button>
+        <button type="button" class="secondary small" id="smsTplSave">Save as template&hellip;</button>
+        <button type="button" class="secondary small" id="smsTplDelete" disabled>Delete</button>
+        <span class="msg" id="smsTplMsg"></span>
+      </div>
+    </div>
+    <div class="field" style="margin-top:12px">
+      <label for="smsText">SMS message</label>
+      <textarea id="smsText" maxlength="640"></textarea>
+      <div class="counter"><span>Fields you can use: {FIRST_NAME} {CONTACT_NAME} {COMPANY} {PRODUCT} {RENEWAL_DUE}</span><span id="smsCount"></span></div>
+      <div class="preview" id="smsPreview"></div>
+    </div>
+    <div class="auto-actions">
+      <button type="button" class="secondary" id="smsSave" disabled>Save SMS settings</button>
+      <span class="msg" id="smsMsg"></span>
+    </div>
+    </div>
+    <div class="queue">
+      <div class="toolbar"><h3 style="margin:0">Scheduled SMS</h3>
+        <div><button type="button" class="secondary small" id="smsSendNow">Send due texts now</button></div></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Contact</th><th>When</th><th>Message</th><th>Status</th></tr></thead>
+        <tbody id="smsRows"><tr><td colspan="4" class="empty">Loading&hellip;</td></tr></tbody>
+      </table></div>
+      <p class="hint" id="smsTaskLine"></p>
+    </div>
+  </div>
+
+  <div class="card" id="reviewCard">
+    <h2><span class="num">5</span><span id="reviewTitle">Contacts in the group</span></h2>
+    <div class="toolbar">
+      <div class="summary" id="reviewSummary"></div>
+      <div id="tickLinks" class="hidden"><a id="tickAll">Email all</a><a id="tickNone">Email none</a><a id="smsAll">SMS all</a><a id="smsNone">SMS none</a></div>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Contact</th><th>Membership No</th><th>Renewal date</th><th>Reminder email</th><th id="choiceHead">Send reminder?</th><th id="smsHead">SMS 2 days later?</th></tr></thead>
+      <tbody id="rows"><tr><td colspan="6" class="empty"><span class="spinner"></span>Loading contacts from Act!&hellip;</td></tr></tbody>
+    </table></div>
+    <p class="hint" id="reviewHint">Choose <b>Send</b> or <b>Don't send</b> for each contact's reminder email, and whether they also get the SMS follow-up. Contacts whose renewal date has passed start as <b>Don't send</b>. An SMS only goes to a contact whose email is sent. Every contact above is listed in the Excel report and in the summary email you get.</p>
+    <div class="buttons" id="finishButtons">
+      <button type="button" class="primary" id="sendBtn" disabled>Send reminders &amp; create report</button>
+    </div>
+  </div>
+
+  <div id="status"></div>
+
+  <footer>
+    Renewal Notifications Email SMS and PDF - Groups or Renewal Date &middot; Smarter Autopilot &middot; the report is saved to OneDrive (Act CRM Subscription Renewals) and the summary is emailed to you
+    <br>
+    <a id="stopServer" href="#" style="color:var(--muted);">Stop dashboard server</a>
+  </footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const statusBox = $('status');
+let rows = [];
+let choice = {};      // row index -> true (send) / false (don't send)
+let smsChoice = {};   // row index -> true (SMS follow-up) / false
+let smsInfo = null;   // SMS settings and queue from the server
+let searchGen = 0;    // the search whose results this page wants
+let finishing = false;
+let done = false;
+
+const iso = d => d.toLocaleDateString('en-CA');            // YYYY-MM-DD in local time
+const nice = s => new Date(s + 'T00:00:00').toLocaleDateString('en-IE', { day: 'numeric', month: 'short', year: 'numeric' });
+const plural = (n, one, many) => n + ' ' + (n === 1 ? one : (many || one + 's'));
+let groups = [];
+const source = () => document.querySelector('input[name=source]:checked').value;   // 'group' or 'calls'
+const listTitle = () => source() === 'calls' ? 'Renewals due from support calls' : 'Contacts in the group';
+const range = () => document.querySelector('input[name=range]:checked').value;
+
+// Works out the dates for the chosen range; returns null (with a message shown) if they aren't usable yet.
+function currentWindow() {
+  const r = range();
+  $('customDates').classList.toggle('hidden', r !== 'custom');
+  let s, e;
+  const calls = source() === 'calls';
+  if (r === 'all') {
+    $('windowLine').textContent = calls ? 'Every Open or In Progress support call that has a Date Open' : 'Every contact in the group, whatever their renewal date';
+    return { range: r };
+  }
+  if (r === 'custom') {
+    s = $('start').value; e = $('end').value;
+    if (!s || !e) { $('windowLine').textContent = 'Pick a start and end date.'; return null; }
+  } else {
+    const t = new Date(); s = iso(t);
+    const end = new Date(t); end.setDate(end.getDate() + Number(r)); e = iso(end);
+  }
+  if (e < s) { $('windowLine').innerHTML = '<span style="color:var(--red)">The end date is before the start date.</span>'; return null; }
+  $('windowLine').innerHTML = calls ? `Open and In Progress support calls with a Date Open from <b>${nice(s)}</b> to <b>${nice(e)}</b>`
+    : `Renewals due from <b>${nice(s)}</b> to <b>${nice(e)}</b>`;
+  return { range: r, start: s, end: e };
+}
+
+function showStatus(kind, html) { statusBox.className = 'show ' + kind; statusBox.innerHTML = html; }
+function hideStatus() { statusBox.className = ''; statusBox.innerHTML = ''; }
+const logHtml = job => job.log && job.log.length ? `<div class="log">${esc(job.log.join('\n'))}</div>` : '';
+const friendly = err => esc(err.message === 'Failed to fetch' ? 'Could not reach the dashboard server. Reopen it from the App Launcher.' : err.message);
+
+function dueBadge(r) {
+  if (!r.due) return '<span class="cant">No renewal date</span>';
+  const cls = r.days < 0 ? 'past' : r.days <= 7 ? 'soon' : 'later';
+  const txt = r.days < 0 ? plural(-r.days, 'day') + ' ago' : r.days === 0 ? 'today' : 'in ' + plural(r.days, 'day');
+  return `${esc(nice(r.due))}<span class="sub"><span class="badge ${cls}">${txt}</span></span>`;
+}
+
+let pdfAttach = false;
+
+function pdfCell(r) {
+  if (done) return r.pdf_result ? `<span class="pdf-res">PDF: ${esc(r.pdf_result)}</span>` : '';
+  if (!r.sendable || !pdfAttach) return '';
+  const warn = (r.pdf_missing || []).length ? `<span class="pdf-warn">Blank in the letter: ${esc(r.pdf_missing.join(', '))}</span>` : '';
+  return `<span class="pdf-links">&#128196; <a data-pdf="${r.index}">PDF</a><a href="/pdf/preview/${r.index}" target="_blank" rel="noopener">view in browser</a><span class="pdf-msg"></span></span>${warn}`;
+}
+
+function reminderCell(r) {
+  if (!done && r.sendable) return `<span class="reminder">${esc(r.subject)}</span>${pdfCell(r)}`;
+  const bad = r.reminder.startsWith('Failed') || r.reminder.includes('opted out') || r.reminder.includes('no email') || r.reminder.includes("isn't set up");
+  return `<span class="reminder ${r.reminder.startsWith('Sent') ? 'sent' : bad ? 'bad' : ''}">${esc(r.reminder)}</span>`;
+}
+
+function choiceCell(r) {
+  if (!r.sendable) {
+    const why = r.reminder.includes('no email') ? 'No email address' : r.reminder.includes('opted out') ? 'Opted out of email'
+      : r.reminder.includes('duplicate') ? 'Duplicate' : r.reminder.includes('no renewal date') ? 'No renewal date' : "Can't send";
+    return `<span class="cant">${esc(why)}</span>`;
+  }
+  const on = choice[r.index];
+  return `<div class="choice" role="group" aria-label="Send reminder to ${esc(r.contact)}?">
+    <button type="button" class="yes ${on ? 'on' : ''}" data-i="${r.index}" data-v="1" aria-pressed="${on}">Send</button>
+    <button type="button" class="no ${on ? '' : 'on'}" data-i="${r.index}" data-v="0" aria-pressed="${!on}">Don't send</button>
+  </div>`;
+}
+
+function smsCell(r) {
+  if (!r.sendable) return '<span class="dash">&mdash;</span>';
+  if (!r.sms_number) return `<span class="cant">${esc(r.sms_why || 'No mobile')}</span>`;
+  if (!choice[r.index]) return '<span class="dash">Email not sent</span>';
+  if (smsOff()) return '<span class="dash">SMS is off</span>';
+  if (smsInfo && !smsInfo.status.ready) return '<span class="cant">SMS not set up</span>';
+  const on = smsChoice[r.index];
+  return `<div class="choice" role="group" aria-label="SMS ${esc(r.contact)} later?" title="${esc(r.sms_text)}">
+    <button type="button" class="sms ${on ? 'on' : ''}" data-s="${r.index}" data-v="1" aria-pressed="${on}">SMS</button>
+    <button type="button" class="no ${on ? '' : 'on'}" data-s="${r.index}" data-v="0" aria-pressed="${!on}">No SMS</button>
+  </div><span class="sub">+${esc(r.sms_number)}</span>`;
+}
+
+function smsResult(r) {
+  if (!r.sms_result) return '';
+  const bad = r.sms_result.startsWith('Not scheduled');
+  return `<span class="sms-res ${bad ? 'bad' : ''}">SMS: ${esc(r.sms_result)}</span>`;
+}
+
+function renderRows() {
+  $('choiceHead').classList.toggle('hidden', done);
+  $('smsHead').classList.toggle('hidden', done);
+  $('smsHead').textContent = `SMS ${smsDaysLabel()} later?`;
+  if (!rows.length) {
+    $('rows').innerHTML = `<tr><td colspan="6" class="empty">${source() === 'calls' ? 'No support calls match.' : 'No contacts in this group match.'}</td></tr>`;
+    return;
+  }
+  $('rows').innerHTML = rows.map(r => `
+    <tr class="${!done && (!r.sendable || !choice[r.index]) ? 'off' : ''}">
+      <td><b>${esc(r.contact)}</b><span class="sub">${esc(r.company)}</span><span class="sub">${esc(r.email || 'no email address')}</span>${r.ticket ? `<span class="sub">Support call ${esc(r.ticket)}</span>` : ''}</td>
+      <td>${esc(r.membership) || '<span class="dash">&mdash;</span>'}</td>
+      <td>${dueBadge(r)}</td>
+      <td>${reminderCell(r)}${done ? pdfCell(r) + smsResult(r) : ''}</td>
+      ${done ? '' : `<td>${choiceCell(r)}</td><td>${smsCell(r)}</td>`}
+    </tr>`).join('');
+}
+
+$('rows').addEventListener('click', async e => {
+  const a = e.target.closest('a[data-pdf]');
+  if (a) {
+    const msg = a.parentElement.querySelector('.pdf-msg');
+    msg.textContent = ' opening…';
+    try { await post('/api/pdf/open', { index: Number(a.dataset.pdf) }); msg.innerHTML = ' <span style="color:var(--green)">opened</span>'; }
+    catch (err) { msg.innerHTML = ' <span style="color:var(--red)">' + friendly(err) + '</span>'; }
+    setTimeout(() => { msg.textContent = ''; }, 4000);
+    return;
+  }
+  const b = e.target.closest('.choice button');
+  if (!b || finishing) return;
+  if (b.dataset.s !== undefined) smsChoice[b.dataset.s] = b.dataset.v === '1';
+  else choice[b.dataset.i] = b.dataset.v === '1';
+  renderRows();
+  updateSendBtn();
+});
+
+const chosen = () => rows.filter(r => r.sendable && choice[r.index]).map(r => r.index);
+const smsOff = () => !!smsInfo && !smsInfo.settings.enabled;
+const smsReady = () => !smsInfo || (smsInfo.status.ready && !smsOff());
+const smsChosen = () => smsReady() ? rows.filter(r => r.sendable && choice[r.index] && r.sms_number && smsChoice[r.index]).map(r => r.index) : [];
+
+function updateSendBtn() {
+  const n = chosen().length, m = smsChosen().length;
+  $('sendBtn').textContent = n ? `Send ${plural(n, 'reminder')}${m ? ` + schedule ${m} SMS` : ''} & create report` : 'Create report (no reminders)';
+  $('sendBtn').disabled = finishing || done || !rows.length;
+}
+
+function setSummary(job) {
+  const sendable = rows.filter(r => r.sendable).length;
+  $('reviewSummary').innerHTML = `<b>${plural(rows.length, 'contact')}</b> &middot; ${esc(job.window.label)}` +
+    (!done && rows.length - sendable ? ` &middot; ${rows.length - sendable} can't be emailed` : '');
+}
+
+function showLoading() {
+  done = false;
+  $('reviewTitle').textContent = listTitle();
+  $('reviewSummary').textContent = '';
+  $('tickLinks').classList.add('hidden');
+  $('choiceHead').classList.remove('hidden');
+  $('finishButtons').classList.remove('hidden');
+  $('reviewHint').classList.remove('hidden');
+  $('sendBtn').disabled = true;
+  $('rows').innerHTML = '<tr><td colspan="6" class="empty"><span class="spinner"></span>Loading contacts from Act!&hellip;</td></tr>';
+}
+
+function showReview(job) {
+  rows = job.rows || [];
+  choice = {};
+  smsChoice = {};
+  rows.forEach(r => { if (r.sendable) { choice[r.index] = r.days >= 0; smsChoice[r.index] = !!r.sms_number; } });
+  setSummary(job);
+  $('tickLinks').classList.toggle('hidden', !rows.some(r => r.sendable));
+  renderRows();
+  updateSendBtn();
+}
+
+function showDone(job) {
+  done = true;
+  rows = job.rows || [];
+  const r = job.result || {};
+  $('reviewTitle').textContent = 'Done';
+  setSummary(job);
+  $('tickLinks').classList.add('hidden');
+  $('finishButtons').classList.add('hidden');
+  $('reviewHint').classList.add('hidden');
+  renderRows();
+  const sent = (r.reminders_sent || []).length;
+  const items = [plural(sent, 'reminder email') + ' sent, ' + (rows.length - sent) + ' not sent'];
+  const pdfs = rows.filter(x => (x.pdf_result || '').toLowerCase().endsWith('.pdf') && x.reminder.startsWith('Sent')).length;
+  if (sent) items.push(pdfs ? `${plural(pdfs, 'PDF letter')} attached (saved in the app's output\\pdf folder)` : 'No PDF letters attached');
+  if (r.sms_scheduled) items.push(`${plural(r.sms_scheduled, 'SMS follow-up')} scheduled (see step 4)`);
+  if (r.link) items.push(`Saved to OneDrive: <a href="${esc(r.link)}" target="_blank" rel="noopener">open the Excel report</a>`);
+  else if (r.file) items.push('Saved on this PC: ' + esc(r.file));
+  if (r.emailed) items.push(`Summary of all ${plural(rows.length, 'contact')} emailed to ` + esc(r.emailed));
+  (r.errors || []).forEach(e => items.push('<strong>' + esc(e) + '</strong>'));
+  showStatus(r.errors && r.errors.length ? 'err' : 'ok',
+    `<div class="title">Report ready</div><ul>${items.map(i => '<li>' + i + '</li>').join('')}</ul>` +
+    '<p style="margin:8px 0 0;font-size:13px">Pick a group, Renewal Due or a date range above to start again.</p>');
+}
+
+function lockInputs(locked) {
+  document.querySelectorAll('input[name=source], input[name=range], #start, #end, #group, #subgroups').forEach(el => { el.disabled = locked; });
+}
+
+async function post(path, body) {
+  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const data = await r.json();
+  if (!r.ok || !data.ok) throw new Error(data.error || 'Something went wrong.');
+  return data;
+}
+
+async function getJob() { return (await fetch('/api/job', { cache: 'no-store' })).json(); }
+
+// Loads the contacts for the chosen range. Picking another range while loading starts over.
+async function loadContacts() {
+  const w = currentWindow();
+  if (!w || finishing) return;
+  const calls = source() === 'calls';
+  const g = groups.find(x => x.id === $('group').value);
+  if (!calls && !g) {
+    searchGen = 0; rows = []; $('sendBtn').disabled = true; $('reviewSummary').textContent = '';
+    $('reviewTitle').textContent = listTitle(); $('tickLinks').classList.add('hidden');
+    $('rows').innerHTML = '<tr><td colspan="6" class="empty">Pick an Act! group in step 1.</td></tr>';
+    return;
+  }
+  Object.assign(w, calls ? { source: 'calls' } : { source: 'group', group_id: g.id, group_name: g.name, subgroups: $('subgroups').checked });
+  hideStatus();
+  showLoading();
+  let gen;
+  try {
+    gen = (await post('/api/find', w)).gen;
+    searchGen = gen;
+    while (true) {
+      await new Promise(r => setTimeout(r, 600));
+      if (searchGen !== gen) return;               // a newer range was picked
+      const job = await getJob();
+      if (job.gen !== gen) return;
+      if (job.stage === 'finding') continue;
+      if (job.error) {
+        $('rows').innerHTML = '<tr><td colspan="6" class="empty">Couldn\'t load the contacts.</td></tr>';
+        showStatus('err', `<div class="title">Couldn't get the contacts from Act!</div>${esc(job.error)}${logHtml(job)}`);
+        return;
+      }
+      showReview(job);
+      return;
+    }
+  } catch (err) {
+    if (gen === undefined || searchGen === gen) {
+      $('rows').innerHTML = '<tr><td colspan="6" class="empty">Couldn\'t load the contacts.</td></tr>';
+      showStatus('err', friendly(err));
+    }
+  }
+}
+
+document.querySelectorAll('input[name=range]').forEach(r => r.addEventListener('change', () => {
+  if (range() === 'custom') {
+    currentWindow();
+    if (!$('start').value || !$('end').value) return;   // wait for both dates
+  }
+  loadContacts();
+}));
+['start', 'end', 'group', 'subgroups'].forEach(id => $(id).addEventListener('change', loadContacts));
+
+// Act! group or Renewal Due (support calls). Support calls start at 30 days, a group at everyone.
+function showSource() {
+  const calls = source() === 'calls';
+  $('groupBox').classList.toggle('hidden', calls);
+  $('allName').textContent = calls ? 'All dates' : 'Everyone';
+  $('allSmall').textContent = calls ? 'any Date Open' : 'in the group';
+  document.querySelector(`input[name=range][value="${calls ? '30' : 'all'}"]`).checked = true;
+}
+document.querySelectorAll('input[name=source]').forEach(r => r.addEventListener('change', () => {
+  showSource();
+  hideStatus();
+  loadContacts();
+}));
+
+$('sendBtn').addEventListener('click', async () => {
+  const send = chosen(), smsSend = smsChosen();
+  const skipped = rows.length - send.length;
+  const when = smsInfo ? `${smsDaysLabel()} later at ${smsInfo.settings.time}` : 'later';
+  const msg = send.length
+    ? `Email a renewal reminder through Outlook to ${plural(send.length, 'contact')} now?` +
+      (pdfAttach ? '\n\nEach email will have the contact\'s PDF renewal letter attached.'
+                 : '\n\nPDF letter is OFF (step 2) - the emails will go WITHOUT a PDF letter.') +
+      (smsSend.length ? `\n\n${plural(smsSend.length, 'contact')} will also get an SMS ${when}.` : '\n\nNo SMS follow-ups.') +
+      (skipped ? `\n\n${skipped} other contact(s) won't get a reminder.` : '')
+    : 'Create the report without sending any reminders?';
+  if (!confirm(msg)) return;
+  finishing = true;
+  lockInputs(true);
+  updateSendBtn();
+  renderRows();
+  const title = send.length ? 'Sending reminders and creating the report' : 'Creating the report';
+  showStatus('busy', `<div class="title"><span class="spinner"></span>${title}&hellip;</div>`);
+  try {
+    await post('/api/finish', { send, sms: smsSend });
+    let job;
+    while (true) {
+      await new Promise(r => setTimeout(r, 800));
+      job = await getJob();
+      if (job.stage !== 'finishing') break;
+      showStatus('busy', `<div class="title"><span class="spinner"></span>${title}&hellip;</div>` + logHtml(job));
+    }
+    if (job.error) showStatus('err', `<div class="title">The report failed</div>${esc(job.error)}${logHtml(job)}`);
+    else { showDone(job); loadSms(); }
+  } catch (err) {
+    showStatus('err', friendly(err));
+  } finally {
+    finishing = false;
+    lockInputs(false);
+    updateSendBtn();
+  }
+});
+
+function setAll(v) { rows.forEach(r => { if (r.sendable) choice[r.index] = v; }); renderRows(); updateSendBtn(); }
+$('tickAll').addEventListener('click', () => setAll(true));
+$('tickNone').addEventListener('click', () => setAll(false));
+function setSms(v) { rows.forEach(r => { if (r.sendable && r.sms_number) smsChoice[r.index] = v; }); renderRows(); updateSendBtn(); }
+$('smsAll').addEventListener('click', () => setSms(true));
+$('smsNone').addEventListener('click', () => setSms(false));
+
+$('stopServer').addEventListener('click', e => {
+  e.preventDefault();
+  if (!confirm('Stop the dashboard server? You will need to reopen it from the App Launcher to use this page again.')) return;
+  const stopped = () => {
+    document.body.innerHTML = '<div class="page"><div class="card" style="text-align:center;">' +
+      'Dashboard server stopped. You can close this tab.</div></div>';
+  };
+  fetch('/api/shutdown', { method: 'POST' }).then(stopped, stopped);
+});
+
+// -- Automatic send to all ---------------------------------------------------
+const SHORT = { Monday: 'Mon', Tuesday: 'Tue', Wednesday: 'Wed', Thursday: 'Thu', Friday: 'Fri', Saturday: 'Sat', Sunday: 'Sun' };
+let autoInfo = null;   // last state from the server
+let autoDirty = false;
+
+function autoForm() {
+  return {
+    enabled: $('autoOn').checked,
+    start: $('autoStart').value || null,
+    end: $('autoEnd').value || null,
+    time: $('autoTime').value,
+    within: Number($('autoWithin').value),
+    days: [...document.querySelectorAll('#autoDays input:checked')].map(i => i.value),
+    sms: $('autoSms').checked,
+    source: $('autoSource').value,
+    group_id: $('autoGroup').value || null,
+    group_name: (groups.find(g => g.id === $('autoGroup').value) || {}).name || (autoInfo && autoInfo.settings.group_name) || '',
+    subgroups: $('autoSubgroups').checked,
+  };
+}
+
+// The next date and time the saved schedule sends, or null.
+function nextSend(s) {
+  if (!s.enabled || !s.days.length || !s.start || !s.end || !s.time) return null;
+  const now = new Date();
+  const d = new Date(Math.max(now, new Date(s.start + 'T00:00:00')));
+  d.setHours(0, 0, 0, 0);
+  for (let i = 0; i < 400; i++) {
+    const day = iso(d);
+    if (day > s.end) return null;
+    const name = d.toLocaleDateString('en-GB', { weekday: 'long' });
+    if (s.days.includes(name) && new Date(day + 'T' + s.time + ':00') > now) return new Date(day + 'T' + s.time + ':00');
+    d.setDate(d.getDate() + 1);
+  }
+  return null;
+}
+
+// Support calls have no group, and always need a number of days.
+function showAutoSource() {
+  const calls = $('autoSource').value === 'calls';
+  $('autoGroupField').classList.toggle('hidden', calls);
+  $('autoSubLabel').classList.toggle('hidden', calls);
+  $('autoWithin').querySelector('option[value="0"]').disabled = calls;
+  if (calls && $('autoWithin').value === '0') $('autoWithin').value = '30';
+}
+
+const autoWho = s => s.source === 'calls' ? 'contacts on Open and In Progress support calls' : `contacts in <b>${esc(s.group_name)}</b>`;
+
+function renderAutoLine() {
+  showAutoSource();
+  const s = autoForm();
+  $('autoOnText').textContent = s.enabled ? 'On' : 'Off';
+  $('autoBody').classList.toggle('off', !s.enabled);
+  $('autoSave').disabled = !autoDirty;
+  if (!autoInfo) return;
+  const saved = autoInfo.settings;
+  const parts = [];
+  let cls = '';
+  if (autoDirty) {
+    parts.push("You have changes that aren't saved yet. Click <b>Save automatic send</b>.");
+    cls = 'warn';
+  } else if (saved.enabled && !autoInfo.scheduled) {
+    parts.push('<b>Automatic send is on, but Windows has no scheduled task for it.</b> Switch it off and on again, then save.');
+    cls = 'bad';
+  } else if (saved.enabled) {
+    const n = nextSend(saved);
+    parts.push(n
+      ? `<b>On.</b> Next send: <b>${n.toLocaleDateString('en-IE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} at ${esc(saved.time)}</b>, to ${autoWho(saved)} ${saved.within ? `due within ${saved.within} days` : 'with any renewal date'}` +
+        (saved.sms && !smsOff() ? `, with an SMS ${smsDaysLabel()} later.` : ' (no SMS follow-up).')
+      : '<b>On</b>, but there are no more send days before the end date.');
+    cls = n ? 'on' : 'warn';
+    parts.push('<span class="note">The PC must be switched on and signed in to Windows at that time. If it isn\'t, the send runs as soon as it is.</span>');
+  } else {
+    parts.push('Automatic send is off. Reminders only go out when you send them below.');
+  }
+  if (autoInfo.test_mode && (s.enabled || saved.enabled))
+    parts.push('<span style="color:var(--orange-dark)"><b>Test mode is on</b> in reminder_email.txt, so a blank Act! field is sent as its name (e.g. COURSE_TITLE).</span>');
+  const lr = saved.last_run;
+  if (lr) parts.push(`<span class="note">Last automatic send: ${esc(lr.at)} &middot; ${plural(lr.sent, 'reminder')} sent, ${lr.sms || 0} SMS scheduled, ${lr.due} due` +
+    (lr.errors && lr.errors.length ? ` &middot; <span style="color:var(--red)">${esc(lr.errors.join('; '))}</span>` : '') + '</span>');
+  $('autoLine').className = 'auto-line ' + cls;
+  $('autoLine').innerHTML = parts.map(p => `<div>${p}</div>`).join('');
+}
+
+function fillAuto(info) {
+  autoInfo = info;
+  const s = info.settings;
+  if (!$('autoDays').children.length) {
+    $('autoDays').innerHTML = info.days.map(d =>
+      `<label title="${d}"><input type="checkbox" value="${d}"><span>${SHORT[d]}</span></label>`).join('');
+  }
+  $('autoOn').checked = s.enabled;
+  const t = new Date(), e = new Date(t); e.setDate(e.getDate() + 90);
+  $('autoStart').value = s.start || iso(t);
+  $('autoEnd').value = s.end || iso(e);
+  $('autoTime').value = s.time || '10:35';
+  $('autoSms').checked = s.sms !== false;
+  $('autoWithin').value = String(s.within ?? 30);
+  $('autoSubgroups').checked = !!s.subgroups;
+  $('autoSource').value = s.source === 'calls' ? 'calls' : 'group';
+  fillAutoGroup();
+  document.querySelectorAll('#autoDays input').forEach(i => { i.checked = s.days.includes(i.value); });
+  autoDirty = false;
+  renderAutoLine();
+}
+
+// The saved group stays selectable even before (or without) the list from Act!.
+function fillAutoGroup() {
+  const s = autoInfo && autoInfo.settings;
+  const keep = autoDirty ? $('autoGroup').value : (s && s.group_id) || '';
+  const list = [...groups];
+  if (s && s.group_id && !list.some(g => g.id === s.group_id)) list.push({ id: s.group_id, name: s.group_name });
+  $('autoGroup').innerHTML = '<option value="">Choose a group&hellip;</option>' + list.map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('');
+  $('autoGroup').value = keep;
+}
+
+async function loadAuto() {
+  try {
+    const info = await (await fetch('/api/auto', { cache: 'no-store' })).json();
+    if (info.ok) fillAuto(info);
+    else $('autoLine').textContent = info.error || "Couldn't load the automatic send settings.";
+  } catch (err) {
+    $('autoLine').textContent = "Couldn't load the automatic send settings.";
+  }
+}
+
+['input', 'change'].forEach(ev => $('autoCard').addEventListener(ev, e => {
+  if (!e.target.matches('input, select')) return;
+  autoDirty = true;
+  $('autoMsg').textContent = '';
+  renderAutoLine();
+}));
+
+$('autoSave').addEventListener('click', async () => {
+  const s = autoForm();
+  if (s.enabled) {
+    const days = s.days.map(d => SHORT[d]).join(', ') || 'no days picked';
+    if (!confirm(`Save automatic send?\n\nEvery contact ${s.source === 'calls' ? 'on an Open or In Progress support call' : `in "${s.group_name || '?'}"`} ${s.within ? `due within ${s.within} days` : '(any renewal date)'} who can get a reminder will be emailed through Outlook automatically, ` +
+      `with no review:\n${days} at ${s.time}, from ${s.start ? nice(s.start) : '?'} to ${s.end ? nice(s.end) : '?'}.` +
+      (s.sms && !smsOff() ? `\n\nEach one with a mobile number will also get an SMS ${smsDaysLabel()} later.` : '\n\nNo SMS follow-ups.'))) return;
+  }
+  $('autoSave').disabled = true;
+  $('autoMsg').innerHTML = '<span class="spinner"></span>Saving&hellip;';
+  try {
+    fillAuto(await post('/api/auto', s));
+    $('autoMsg').textContent = s.enabled ? 'Saved. Automatic send is on.' : 'Saved. Automatic send is off.';
+  } catch (err) {
+    $('autoMsg').innerHTML = `<span style="color:var(--red)">${friendly(err)}</span>`;
+    $('autoSave').disabled = false;
+  }
+});
+
+loadAuto();
+
+// -- PDF letter attachment (step 2) ------------------------------------------------
+function fillPdf(info) {
+  pdfAttach = !!info.attach;
+  $('pdfOn').checked = pdfAttach;
+  $('pdfOnText').textContent = pdfAttach ? 'On' : 'Off';
+  if (!info.ok) { $('pdfLetter').innerHTML = `<span style="color:var(--red)">${esc(info.error)}</span>`; return; }
+  const field = s => esc(s).replace(/&lt;([^&]+?)&gt;/g, '<b style="color:var(--blue)">&lt;$1&gt;</b>');
+  $('pdfLetter').className = 'letter' + (pdfAttach ? '' : ' off');
+  $('pdfLetter').innerHTML = `<p class="sub" style="margin-bottom:8px">File: ${field(info.file_name)}</p>` +
+    (info.heading ? `<p class="re">${field(info.heading)}</p>` : '') +
+    info.paragraphs.map(p => `<p>${field(p)}</p>`).join('');
+  if (rows.length) renderRows();
+}
+
+async function loadPdf() {
+  try { fillPdf(await (await fetch('/api/pdf', { cache: 'no-store' })).json()); }
+  catch (err) { $('pdfLetter').innerHTML = `<span style="color:var(--red)">${friendly(err)}</span>`; }
+}
+
+$('pdfOn').addEventListener('change', async () => {
+  const want = $('pdfOn').checked;
+  $('pdfMsg').textContent = 'Saving…';
+  try {
+    fillPdf(await post('/api/pdf', { attach: want }));
+    $('pdfMsg').innerHTML = want ? 'PDF letters will be attached.' : 'Emails will go <b>without</b> a PDF letter.';
+  } catch (err) { $('pdfOn').checked = !want; $('pdfMsg').innerHTML = `<span style="color:var(--red)">${friendly(err)}</span>`; }
+});
+
+$('pdfFolder').addEventListener('click', async () => {
+  try { await post('/api/pdf/folder', {}); $('pdfMsg').textContent = 'PDF folder opened in File Explorer (it may be behind this window).'; }
+  catch (err) { $('pdfMsg').innerHTML = `<span style="color:var(--red)">${friendly(err)}</span>`; }
+});
+
+loadPdf();
+
+// -- SMS follow-up -------------------------------------------------------------
+const GSM = new Set("@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà");
+const GSM_EXT = new Set("^{}\\[~]|€\f");
+let smsDirty = false;
+
+function smsParts(text) {
+  const chars = [...text];
+  if (chars.every(c => GSM.has(c) || GSM_EXT.has(c))) {
+    const len = chars.reduce((n, c) => n + (GSM_EXT.has(c) ? 2 : 1), 0);
+    return { len, parts: len <= 160 ? 1 : Math.ceil(len / 153), enc: 'GSM', max: 160 };
+  }
+  const len = text.length;
+  return { len, parts: len <= 70 ? 1 : Math.ceil(len / 67), enc: 'Unicode', max: 70 };
+}
+
+function smsDaysLabel() {
+  const d = smsInfo ? Number(smsInfo.settings.days_after) : 2;
+  return plural(d, 'day');
+}
+
+const SAMPLE = { FIRST_NAME: 'Catherine', CONTACT_NAME: 'Catherine Fitzgerald', COMPANY: 'Example Company Ltd', PRODUCT: 'Act! Premium Cloud', RENEWAL_DUE: '31 December 2026' };
+function sampleRow() {
+  const r = rows.find(x => x.sms_number);
+  if (!r) return SAMPLE;
+  const d = new Date(r.due + 'T00:00:00');
+  return { FIRST_NAME: r.first_name, CONTACT_NAME: r.contact, COMPANY: r.company, PRODUCT: r.product,
+           RENEWAL_DUE: d.getDate() + ' ' + d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) };
+}
+
+function renderSmsText() {
+  const sample = sampleRow();
+  const filled = $('smsText').value.replace(/\{([^{}\n]+)\}/g, (m, k) => sample[k.trim().toUpperCase().replace(/ /g, '_')] ?? '').replace(/\s+/g, ' ').trim();
+  const p = smsParts(filled);
+  $('smsCount').innerHTML = `<span class="${p.parts > 4 ? 'over' : ''}">${p.len} characters &middot; ${plural(p.parts, 'SMS part')} (${p.enc})${p.parts > 4 ? ' - too long, the most is 4 parts' : ''}</span>`;
+  $('smsPreview').innerHTML = `<small>Preview for ${esc(sample.CONTACT_NAME)}</small>${esc(filled)}`;
+}
+
+function renderSmsSwitch() {
+  const on = !smsOff();
+  $('smsOn').checked = on;
+  $('smsOn').disabled = false;
+  $('smsOnText').textContent = on ? 'On' : 'Off';
+  $('smsBody').classList.toggle('off', !on);
+  $('smsSendNow').disabled = !on;
+  $('autoSms').disabled = !on;
+  $('autoSms').parentElement.title = on ? '' : 'SMS follow-up is switched off in step 4';
+}
+
+function renderSmsForm() {
+  $('smsSave').disabled = !smsDirty;
+  $('autoSmsDays').textContent = smsDaysLabel();
+  renderSmsText();
+}
+
+function fillSms(info) {
+  smsInfo = info;
+  const s = info.settings;
+  if (!$('smsDays').children.length)
+    $('smsDays').innerHTML = info.choices.map(d => `<option value="${d}">${plural(d, 'day')} after the email</option>`).join('');
+  $('smsDays').value = String(s.days_after);
+  $('smsTime').value = s.time;
+  $('smsWeekdays').checked = s.weekdays_only;
+  $('smsText').value = s.text;
+  smsDirty = false;
+  const st = info.status;
+  $('smsStatus').className = 'sms-status ' + (st.ready ? 'ok' : 'bad');
+  $('smsStatus').innerHTML = st.ready
+    ? `Phonovation SMS is set up &middot; texts come from <b>${esc(st.sender)}</b>`
+    : `<b>Phonovation SMS isn't set up:</b> ${esc(st.missing.join(', '))} missing. Add them to the .env in this app's folder or the Act CRM SMS Integration app's .env.`;
+  renderSmsQueue(info);
+  renderSmsForm();
+  renderSmsSwitch();
+  renderAutoLine();
+  if (rows.length) { renderRows(); updateSendBtn(); }
+}
+
+function renderSmsQueue(info) {
+  const items = info.items || [];
+  $('smsRows').innerHTML = items.length ? items.map(i => `
+    <tr>
+      <td><b>${esc(i.contact)}</b><span class="sub">+${esc(i.number)}</span><span class="sub">${esc(i.product)} &middot; renewal ${esc(nice(i.renewal_due))}</span></td>
+      <td style="white-space:nowrap">${esc(i.due_nice)}<span class="sub">emailed ${esc(i.emailed.replace('T', ' '))}</span></td>
+      <td style="max-width:320px">${esc(i.text)}</td>
+      <td><span class="st ${esc(i.status)}">${esc(i.status === 'pending' ? 'Waiting' : i.status[0].toUpperCase() + i.status.slice(1))}</span>
+        ${i.result ? `<span class="sub">${esc(i.result)}</span>` : ''}
+        ${i.status === 'pending' ? `<div style="margin-top:6px"><button type="button" class="secondary small" data-cancel="${esc(i.id)}">Cancel</button></div>` : ''}</td>
+    </tr>`).join('') : '<tr><td colspan="4" class="empty">No SMS follow-ups yet. They appear here when reminder emails are sent with SMS chosen.</td></tr>';
+  const line = [];
+  if (info.pending && !info.settings.enabled) {
+    line.push(`${plural(info.pending, 'text')} held while SMS follow-up is off.`);
+  } else if (info.pending) {
+    line.push(`${plural(info.pending, 'text')} waiting.`);
+    line.push(info.task
+      ? `The Windows task "Renewals SMS Follow-up" sends them at ${esc(info.settings.time)} each day. The PC must be on and signed in; if it isn't, they go as soon as it is.`
+      : '<span style="color:var(--red)"><b>The Windows task that sends them is missing.</b> Click Save SMS settings to set it up again.</span>');
+  }
+  $('smsTaskLine').innerHTML = line.join(' ');
+  if (!info.task && info.pending && info.settings.enabled) $('smsSave').disabled = false;
+}
+
+async function loadSms() {
+  try {
+    const info = await (await fetch('/api/sms', { cache: 'no-store' })).json();
+    if (info.ok) fillSms(info);
+    else $('smsStatus').textContent = info.error || "Couldn't load the SMS settings.";
+  } catch (err) {
+    $('smsStatus').textContent = "Couldn't load the SMS settings.";
+  }
+}
+
+const smsForm = () => ({ days_after: Number($('smsDays').value), time: $('smsTime').value,
+                         weekdays_only: $('smsWeekdays').checked, text: $('smsText').value });
+
+['input', 'change'].forEach(ev => ['smsDays', 'smsTime', 'smsWeekdays', 'smsText'].forEach(id => $(id).addEventListener(ev, () => {
+  smsDirty = true;
+  $('smsMsg').textContent = '';
+  renderSmsForm();
+})));
+
+$('smsOn').addEventListener('change', async () => {
+  const want = $('smsOn').checked;
+  if (want && smsInfo.pending && !confirm(`Switch SMS follow-up on? ${plural(smsInfo.pending, 'waiting text')} will be sent when due (any already overdue go at the next send).`)) {
+    $('smsOn').checked = false;
+    return;
+  }
+  $('smsOn').disabled = true;
+  $('smsMsg').textContent = 'Saving…';
+  try {
+    const info = await post('/api/sms/enabled', { enabled: want });
+    // Keep any unsaved edits in the form: only the switch and the list change.
+    smsInfo = { ...info, settings: { ...smsInfo.settings, enabled: info.settings.enabled } };
+    renderSmsQueue(smsInfo);
+    renderSmsForm();
+    renderAutoLine();
+    if (rows.length) { renderRows(); updateSendBtn(); }
+    $('smsMsg').textContent = want ? 'SMS follow-up is on.' : 'SMS follow-up is off.';
+  } catch (err) {
+    $('smsMsg').innerHTML = `<span style="color:var(--red)">${friendly(err)}</span>`;
+  }
+  renderSmsSwitch();
+});
+
+$('smsSave').addEventListener('click', async () => {
+  $('smsSave').disabled = true;
+  $('smsMsg').innerHTML = '<span class="spinner"></span>Saving&hellip;';
+  try {
+    fillSms(await post('/api/sms', smsForm()));
+    $('smsMsg').textContent = 'Saved.';
+  } catch (err) {
+    $('smsMsg').innerHTML = `<span style="color:var(--red)">${friendly(err)}</span>`;
+    $('smsSave').disabled = false;
+  }
+});
+
+// -- SMS templates --------------------------------------------------------------
+let smsTemplates = [];
+
+function renderTemplates(keep) {
+  const pick = $('smsTplPick');
+  const want = keep ?? pick.value;
+  pick.innerHTML = smsTemplates.length
+    ? '<option value="">Choose a saved template&hellip;</option>' + smsTemplates.map(t => `<option value="${esc(t.name)}">${esc(t.name)}</option>`).join('')
+    : '<option value="">No saved templates yet</option>';
+  pick.value = smsTemplates.some(t => t.name === want) ? want : '';
+  pick.disabled = !smsTemplates.length;
+  $('smsTplOpen').disabled = $('smsTplDelete').disabled = !pick.value;
+  const t = smsTemplates.find(x => x.name === pick.value);
+  pick.title = t ? t.text : '';
+}
+
+function tplMsg(html) { $('smsTplMsg').innerHTML = html; }
+
+async function loadTemplates() {
+  try {
+    const info = await (await fetch('/api/sms/templates', { cache: 'no-store' })).json();
+    smsTemplates = info.templates || [];
+  } catch (err) { smsTemplates = []; tplMsg('<span style="color:var(--red)">Couldn\'t load the saved templates.</span>'); }
+  renderTemplates();
+}
+
+$('smsTplPick').addEventListener('change', () => { tplMsg(''); renderTemplates(); });
+
+$('smsTplOpen').addEventListener('click', () => {
+  const t = smsTemplates.find(x => x.name === $('smsTplPick').value);
+  if (!t) return;
+  if (t.text === $('smsText').value) { tplMsg('That template is already in the message.'); return; }
+  if ($('smsText').value.trim() && !confirm(`Replace the current SMS message with the "${t.name}" template?`)) return;
+  $('smsText').value = t.text;
+  smsDirty = true;
+  $('smsMsg').textContent = '';
+  renderSmsForm();
+  tplMsg(`Opened "${esc(t.name)}". Click <b>Save SMS settings</b> to use it for new SMS follow-ups.`);
+});
+
+$('smsTplSave').addEventListener('click', async () => {
+  const text = $('smsText').value.trim();
+  if (!text) { tplMsg('<span style="color:var(--red)">Write the SMS message first.</span>'); return; }
+  const name = (prompt('Save the current SMS message as a template. Template name:', $('smsTplPick').value || '') || '').trim();
+  if (!name) return;
+  const existing = smsTemplates.find(t => t.name.toLowerCase() === name.toLowerCase());
+  if (existing && !confirm(`A template called "${existing.name}" already exists. Replace it?`)) return;
+  $('smsTplSave').disabled = true;
+  try {
+    smsTemplates = (await post('/api/sms/templates', { action: 'save', name, text })).templates;
+    renderTemplates(smsTemplates.find(t => t.name.toLowerCase() === name.toLowerCase())?.name);
+    tplMsg(`Saved template "${esc(name)}".`);
+  } catch (err) { tplMsg(`<span style="color:var(--red)">${friendly(err)}</span>`); }
+  $('smsTplSave').disabled = false;
+});
+
+$('smsTplDelete').addEventListener('click', async () => {
+  const name = $('smsTplPick').value;
+  if (!name || !confirm(`Delete the saved template "${name}"? The SMS message box isn't changed.`)) return;
+  try {
+    smsTemplates = (await post('/api/sms/templates', { action: 'delete', name })).templates;
+    renderTemplates('');
+    tplMsg(`Deleted "${esc(name)}".`);
+  } catch (err) { tplMsg(`<span style="color:var(--red)">${friendly(err)}</span>`); }
+});
+
+loadTemplates();
+
+$('smsRows').addEventListener('click', async e => {
+  const b = e.target.closest('[data-cancel]');
+  if (!b || !confirm('Cancel this SMS? It will not be sent.')) return;
+  b.disabled = true;
+  try { fillSms(await post('/api/sms/cancel', { id: b.dataset.cancel })); }
+  catch (err) { alert(err.message); b.disabled = false; }
+});
+
+$('smsSendNow').addEventListener('click', async () => {
+  if (!confirm('Send every waiting SMS that is due now? Texts due later stay waiting.')) return;
+  $('smsSendNow').disabled = true;
+  $('smsMsg').innerHTML = '<span class="spinner"></span>Sending due texts&hellip;';
+  try {
+    const info = await post('/api/sms/send-due', {});
+    fillSms(info);
+    const s = info.summary;
+    $('smsMsg').innerHTML = (s.sent + s.failed + s.skipped)
+      ? `${plural(s.sent, 'text')} sent, ${s.failed} failed, ${s.skipped} not sent.` + (s.errors.length ? ` <span style="color:var(--red)">${esc(s.errors.join('; '))}</span>` : '')
+      : 'No texts are due yet.';
+  } catch (err) {
+    $('smsMsg').innerHTML = `<span style="color:var(--red)">${friendly(err)}</span>`;
+  } finally {
+    $('smsSendNow').disabled = smsOff();
+  }
+});
+
+loadSms();
+
+// -- Act! groups ----------------------------------------------------------------
+async function loadGroups() {
+  let info;
+  try { info = await (await fetch('/api/groups', { cache: 'no-store' })).json(); }
+  catch (err) { info = { ok: false, error: err.message }; }
+  if (!info.ok) {
+    $('group').innerHTML = '<option value="">Groups not loaded</option>';
+    if (source() === 'calls') return;
+    $('rows').innerHTML = '<tr><td colspan="6" class="empty">Couldn\'t load the Act! groups.</td></tr>';
+    showStatus('err', `<div class="title">Couldn't get the groups from Act!</div>${esc(info.error)}<br>Reload the page to try again.`);
+    return;
+  }
+  groups = info.groups;
+  $('sender').textContent = info.sender;
+  $('group').innerHTML = '<option value="">Choose a group&hellip;</option>' + groups.map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('');
+  const d = groups.find(g => g.name === info.default);
+  $('group').value = d ? d.id : '';
+  fillAutoGroup();
+  if (source() === 'group') loadContacts();
+}
+
+// Custom dates default to today .. +30; the default group loads straight away.
+(() => {
+  const t = new Date(), e = new Date(t); e.setDate(e.getDate() + 30);
+  $('start').value = iso(t); $('end').value = iso(e);
+  loadGroups();
+})();
+</script>
+</body>
+</html>

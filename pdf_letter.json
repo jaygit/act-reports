@@ -1,0 +1,24 @@
+{
+  "_help": "The PDF renewal letter attached to each reminder email. Set attach to false to send emails without it (the dashboard switch does this too). Merge fields in <angle brackets>: <First Name> <Contact> <Company> <Email> <Address line 1> <Address line 2> <Address line 3> <Town> <County> <Postcode> <Membership No> <Renewal Date> <Total Paid> <Product>. Each item in a list is one paragraph; blank address lines are left out.",
+  "attach": true,
+  "membership_no_field": "act_support_contract",
+  "total_field": "cust_crmtotal_024738487",
+  "file_name": "IOMST Renewal 2026 - <Contact>.pdf",
+  "title": "IOMST Membership Renewal 2026",
+  "address_lines": [
+    "<Company>",
+    "<Contact>",
+    "<Address line 1>",
+    "<Address line 2>",
+    "<Address line 3>",
+    "<Town>",
+    "<County>",
+    "<Postcode>"
+  ],
+  "heading": "Re: IOMST Membership. Renewal Ref: <Membership No>",
+  "paragraphs": [
+    "Dear <First Name>,",
+    "As you are aware, your IOMST membership is due for renewal on <Renewal Date>.",
+    "We invite you to renew your membership with us in advance of this date which is at a total cost of <Total Paid> based on your details. As you are aware, membership of IOMST includes combined liability insurance which is arranged by the scheme insurance brokers Cross Insurance Ltd with insurers AIG Europe S.A. The insurance is based on the details that have been supplied by you and lodged with them."
+  ]
+}

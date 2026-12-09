@@ -1,0 +1,28 @@
+[project]
+name = "act-reports"
+version = "1.0.0"
+description = "ACT Cloud Reporting Service - renewal notifications dashboard with email, SMS and PDF"
+requires-python = ">=3.11"
+dependencies = [
+    "requests>=2.31",
+    "python-dotenv>=1.0",
+    "openpyxl>=3.1",
+    "reportlab>=4.0",
+    "msal>=1.28",
+    "tzdata>=2024.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+py-modules = ["renewals_core", "dashboard", "graph_mail_sender", "pdf_letter", "phonovation_sms_client", "sms_followup"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
